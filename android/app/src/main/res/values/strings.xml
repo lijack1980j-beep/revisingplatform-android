@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Med Revision OS</string>
+    <string name="title_activity_main">Med Revision OS</string>
+    <string name="package_name">com.medrev.app</string>
+    <string name="custom_url_scheme">com.medrev.app</string>
+</resources>

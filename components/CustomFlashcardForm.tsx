@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { FilePicker } from '@capawesome/capacitor-file-picker';
+import { Capacitor } from '@capacitor/core';
 
 type Topic = { id: string; title: string; system: string };
 
@@ -15,6 +17,34 @@ export function CustomFlashcardForm({ topics }: { topics: Topic[] }) {
   const [saving, setSaving]           = useState(false);
   const [error, setError]             = useState('');
   const [success, setSuccess]         = useState('');
+  const [selectedFile, setSelectedFile] = useState<{ name: string; data: string } | null>(null);
+
+  const handlePickFile = async () => {
+    try {
+      // Check if we are running on a native device
+      if (!Capacitor.isNativePlatform()) {
+        alert('File picking is only supported on mobile devices in this demo.');
+        return;
+      }
+
+      const result = await FilePicker.pickFiles({
+        types: ['image/png', 'image/jpeg'],
+        multiple: false,
+        readData: true
+      });
+
+      if (result.files.length > 0) {
+        const file = result.files[0];
+        setSelectedFile({
+          name: file.name,
+          data: file.data || '' // This is the base64 data
+        });
+      }
+    } catch (err) {
+      console.error('File picking failed', err);
+      setError('Could not access gallery/files. Please check permissions.');
+    }
+  };
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -25,13 +55,19 @@ export function CustomFlashcardForm({ topics }: { topics: Topic[] }) {
       const res = await fetch('/api/flashcards/custom', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ topicId, front: front.trim(), back: back.trim(), note: note.trim() || undefined }),
+        body: JSON.stringify({
+          topicId,
+          front: front.trim(),
+          back: back.trim(),
+          note: note.trim() || undefined,
+          imageData: selectedFile?.data // Pass the base64 image data to your API
+        }),
       });
       if (!res.ok) throw new Error(await res.text());
-      setFront(''); setBack(''); setNote('');
+      setFront(''); setBack(''); setNote(''); setSelectedFile(null);
       setSuccess('Card created!');
       setOpen(false);
-      router.refresh(); // re-fetch server component data so new card appears
+      router.refresh();
     } catch (err) {
       setError(String(err));
     } finally {
@@ -62,6 +98,14 @@ export function CustomFlashcardForm({ topics }: { topics: Topic[] }) {
                   ))}
                 </select>
               </label>
+
+              <div className="cf-file-section">
+                <button type="button" className="btn secondary" onClick={handlePickFile}>
+                  {selectedFile ? 'Change Image' : 'Add Image (Gallery)'}
+                </button>
+                {selectedFile && <p className="cf-file-name">Selected: {selectedFile.name}</p>}
+              </div>
+
               <label className="cf-label">
                 Front (prompt)
                 <textarea className="cf-textarea" rows={3} value={front} onChange={e => setFront(e.target.value)} placeholder="What is the first-line treatment for…" required />

@@ -8,7 +8,15 @@ export async function createSession(userId: string) {
   const token = randomBytes(32).toString('hex');
   const expiresAt = new Date(Date.now() + 1000 * 60 * 60 * 24 * 14);
   await prisma.session.create({ data: { token, userId, expiresAt } });
-  cookies().set(SESSION_COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', expires: expiresAt });
+
+  // Update cookie settings for development (especially for phone access)
+  cookies().set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    sameSite: 'lax', // Use 'lax' instead of 'none' to avoid requiring HTTPS
+    secure: false,   // Must be false for standard HTTP/Phone development
+    path: '/',
+    expires: expiresAt
+  });
 }
 
 export async function destroySession() {
